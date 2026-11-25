@@ -88,3 +88,21 @@ func TestGetCommitFilesFromFilenames(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyNumstatToCommitFiles(t *testing.T) {
+	commitFiles := []*models.CommitFile{
+		{Path: "Myfile", ChangeStatus: "M"},
+		{Path: "after", PreviousPath: "before", ChangeStatus: "R"},
+		{Path: "image.png", ChangeStatus: "A"},
+		{Path: "Added", ChangeStatus: "A"},
+	}
+
+	applyNumstatToCommitFiles(commitFiles, "3\t1\tMyfile\x001\t0\t\x00before\x00after\x00-\t-\timage.png\x005\t0\tAdded\x00")
+
+	assert.Equal(t, []*models.CommitFile{
+		{Path: "Myfile", ChangeStatus: "M", LinesAdded: 3, LinesDeleted: 1},
+		{Path: "after", PreviousPath: "before", ChangeStatus: "R", LinesAdded: 1},
+		{Path: "image.png", ChangeStatus: "A"},
+		{Path: "Added", ChangeStatus: "A", LinesAdded: 5},
+	}, commitFiles)
+}
