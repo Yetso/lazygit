@@ -61,6 +61,25 @@ func TestRenderFileTree(t *testing.T) {
 			},
 		},
 		{
+			name: "numstat on collapsed directories",
+			files: []*models.File{
+				{Path: "dir1/file1", ShortStatus: " M", LinesAdded: 2, LinesDeleted: 1},
+				{Path: "dir1/sub/file2", ShortStatus: " M", LinesAdded: 3},
+				{Path: "dir2/file3", ShortStatus: " M", LinesDeleted: 4},
+				{Path: "dir3/file4", ShortStatus: " M"},
+			},
+			collapsedPaths:  []string{"dir1", "dir3"},
+			showLineChanges: true,
+			expected: toStringSlice(
+				`
+▶ dir1 +5 -1
+▼ dir2
+   M file3 -4
+▶ dir3
+`,
+			),
+		},
+		{
 			name: "directories that git status reports as a whole",
 			files: []*models.File{
 				{Path: "modules/sub", ShortStatus: "??", DirectoryKind: models.RemovedSubmodule},
@@ -187,6 +206,25 @@ func TestRenderCommitFileTree(t *testing.T) {
 				"  D test3 -1",
 				"  M test4",
 			},
+		},
+		{
+			name: "numstat on collapsed directories",
+			files: []*models.CommitFile{
+				{Path: "dir1/file1", ChangeStatus: "M", LinesAdded: 2, LinesDeleted: 1},
+				{Path: "dir1/sub/file2", ChangeStatus: "A", LinesAdded: 3},
+				{Path: "dir2/file3", ChangeStatus: "D", LinesDeleted: 4},
+				{Path: "dir3/file4", ChangeStatus: "M"},
+			},
+			collapsedPaths: []string{"dir1", "dir3"},
+			showNumstat:    true,
+			expected: toStringSlice(
+				`
+▶ dir1 +5 -1
+▼ dir2
+  D file3 -4
+▶ dir3
+`,
+			),
 		},
 		{
 			name: "renamed file",

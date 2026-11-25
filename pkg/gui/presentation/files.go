@@ -181,13 +181,27 @@ func getFileLine(
 		output += theme.DefaultTextColor.Sprint(" (" + label + ")")
 	}
 
-	if file != nil && showNumstat {
-		if lineChanges := formatLineChanges(file.LinesAdded, file.LinesDeleted); lineChanges != "" {
+	if showNumstat && (file != nil || isCollapsed) {
+		linesAdded, linesDeleted := sumLineChanges(node, func(f *models.File) (int, int) { return f.LinesAdded, f.LinesDeleted })
+		if lineChanges := formatLineChanges(linesAdded, linesDeleted); lineChanges != "" {
 			output += " " + lineChanges
 		}
 	}
 
 	return output
+}
+
+// sumLineChanges returns the line changes of a file node, or the sum of the
+// line changes of all files below a directory node
+func sumLineChanges[T any](node *filetree.Node[T], getLineChanges func(*T) (int, int)) (int, int) {
+	linesAdded, linesDeleted := 0, 0
+	_ = node.ForEachFile(func(file *T) error {
+		added, deleted := getLineChanges(file)
+		linesAdded += added
+		linesDeleted += deleted
+		return nil
+	})
+	return linesAdded, linesDeleted
 }
 
 // fileLabel returns what to show in parentheses after the name of an entry of
@@ -310,8 +324,9 @@ func getCommitFileLine(
 
 	output += nameColor.Sprint(name)
 
-	if commitFile != nil && showNumstat {
-		if lineChanges := formatLineChanges(commitFile.LinesAdded, commitFile.LinesDeleted); lineChanges != "" {
+	if showNumstat && (commitFile != nil || isCollapsed) {
+		linesAdded, linesDeleted := sumLineChanges(node, func(f *models.CommitFile) (int, int) { return f.LinesAdded, f.LinesDeleted })
+		if lineChanges := formatLineChanges(linesAdded, linesDeleted); lineChanges != "" {
 			output += " " + lineChanges
 		}
 	}
