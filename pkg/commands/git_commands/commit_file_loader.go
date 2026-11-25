@@ -2,6 +2,7 @@ package git_commands
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -40,7 +41,67 @@ func (self *CommitFileLoader) GetFilesInDiff(from string, to string, reverse boo
 		return nil, err
 	}
 
-	return getCommitFilesFromFilenames(filenames), nil
+	commitFiles := getCommitFilesFromFilenames(filenames)
+
+	if self.UserConfig().Gui.ShowNumstatInCommitFilesView {
+		numstatArgs := NewGitCmd("diff").
+			ParseableDiffPrefixes().
+			Arg("--submodule").
+			Arg("--no-ext-diff").
+			Arg("--numstat").
+			Arg("-z").
+			Arg(fmt.Sprintf("--find-renames=%d%%", self.UserConfig().Git.RenameSimilarityThreshold)).
+			ArgIf(reverse, "-R").
+			Arg(from).
+			Arg(to).
+			ToArgv()
+
+		numstat, err := self.cmd.New(numstatArgs).DontLog().RunWithOutput()
+		if err != nil {
+			// Line counts are cosmetic; still show the files without them
+			self.Log.Error(err)
+		} else {
+			applyNumstatToCommitFiles(commitFiles, numstat)
+		}
+	}
+
+	return commitFiles, nil
+}
+
+// numstat is the output of `git diff --numstat -z`, which looks like
+// "1\t2\tfile1\x003\t0\tfile2\x00". Renames (and copies) have an empty path
+// after the counts, followed by the old and the new path as separate fields,
+// e.g. "1\t0\t\x00old\x00new\x00". Binary files have "-" instead of counts;
+// these are left at zero.
+func applyNumstatToCommitFiles(commitFiles []*models.CommitFile, numstat string) {
+	filesByPath := make(map[string]*models.CommitFile, len(commitFiles))
+	for _, file := range commitFiles {
+		filesByPath[file.Path] = file
+	}
+
+	fields := strings.Split(strings.TrimRight(numstat, "\x00"), "\x00")
+	for i := 0; i < len(fields); i++ {
+		parts := strings.SplitN(fields[i], "\t", 3)
+		if len(parts) != 3 {
+			continue
+		}
+
+		path := parts[2]
+		if path == "" {
+			if i+2 >= len(fields) {
+				break
+			}
+			path = fields[i+2]
+			i += 2
+		}
+
+		file, ok := filesByPath[path]
+		if !ok {
+			continue
+		}
+		file.LinesAdded, _ = strconv.Atoi(parts[0])
+		file.LinesDeleted, _ = strconv.Atoi(parts[1])
+	}
 }
 
 // filenames string is something like "MM\x00file1\x00MU\x00file2\x00AA\x00file3\x00"

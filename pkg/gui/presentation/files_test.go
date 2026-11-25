@@ -154,6 +154,7 @@ func TestRenderCommitFileTree(t *testing.T) {
 		files          []*models.CommitFile
 		collapsedPaths []string
 		showRootItem   bool
+		showNumstat    bool
 		expected       []string
 	}{
 		{
@@ -168,6 +169,24 @@ func TestRenderCommitFileTree(t *testing.T) {
 			},
 			showRootItem: true,
 			expected:     []string{"A test"},
+		},
+		{
+			name: "numstat",
+			files: []*models.CommitFile{
+				{Path: "test", ChangeStatus: "M", LinesAdded: 1, LinesDeleted: 1},
+				{Path: "test2", ChangeStatus: "A", LinesAdded: 1},
+				{Path: "test3", ChangeStatus: "D", LinesDeleted: 1},
+				{Path: "test4", ChangeStatus: "M"},
+			},
+			showRootItem: true,
+			showNumstat:  true,
+			expected: []string{
+				"▼ /",
+				"  M test +1 -1",
+				"  A test2 +1",
+				"  D test3 -1",
+				"  M test4",
+			},
 		},
 		{
 			name: "renamed file",
@@ -251,7 +270,7 @@ M file1
 				nil,
 			)
 			patchBuilder.Start("from", "to", false, false)
-			result := RenderCommitFileTree(viewModel, patchBuilder, false, &config.CustomIconsConfig{})
+			result := RenderCommitFileTree(viewModel, patchBuilder, false, s.showNumstat, &config.CustomIconsConfig{})
 			assert.EqualValues(t, s.expected, result)
 		})
 	}
