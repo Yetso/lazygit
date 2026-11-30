@@ -4,15 +4,9 @@ builds:
   - env:
       - CGO_ENABLED=0
     goos:
-      - freebsd
-      - windows
-      - darwin
       - linux
     goarch:
       - amd64
-      - arm
-      - arm64
-      - '386'
     # Default is `-s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}`.
     ldflags:
       - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}} -X main.buildSource=binaryRelease
