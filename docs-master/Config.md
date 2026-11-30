@@ -279,6 +279,7 @@ gui:
   # The main view then shows only the changes of the selected row's section, so
   # 'splitDiff' doesn't apply to the Files view.
   separateStagedAndUnstagedFiles: true
+
   # If true, show the number of lines changed per file in the Commit Files view
   showNumstatInCommitFilesView: false
 
