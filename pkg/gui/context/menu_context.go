@@ -214,6 +214,23 @@ func (self *MenuViewModel) GetDisplayStrings(_ int, _ int) [][]string {
 	})
 }
 
+// UnfilteredSectionLineCount returns the number of lines that the section
+// headers, and the blank lines between sections, take up when not filtering.
+func (self *MenuViewModel) UnfilteredSectionLineCount() int {
+	count := 0
+	var prevSection *types.MenuSection
+	for _, menuItem := range self.menuItems {
+		if menuItem.Section != nil && menuItem.Section != prevSection {
+			if prevSection != nil {
+				count++
+			}
+			count++
+			prevSection = menuItem.Section
+		}
+	}
+	return count
+}
+
 func (self *MenuViewModel) GetNonModelItems() []*NonModelItem {
 	result := []*NonModelItem{}
 	result = append(result, lo.Map(self.promptLines, func(line string, _ int) *NonModelItem {

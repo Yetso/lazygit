@@ -286,20 +286,52 @@ func (self *ReposHelper) switchToOtherRepo(path string) error {
 	return self.switchTo(path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
 }
 
+// reposInDirectory returns the paths of the repos (including worktrees and
+// submodules) that are direct children of dir, sorted by name.
+func reposInDirectory(dir string) []string {
+	// A directory we can't read has no repos to offer; that's no reason not to
+	// show the recent ones.
+	dirEntries, _ := os.ReadDir(dir)
+
+	return lo.FilterMap(dirEntries, func(dirEntry os.DirEntry, _ int) (string, bool) {
+		path := filepath.Join(dir, dirEntry.Name())
+		_, isRepo := git_commands.GitDirOfRepo(path)
+		return path, isRepo
+	})
+}
+
+// localRepos returns the paths of the repos to offer before the recent ones,
+// and the title of their section. Those are the repos inside the current one,
+// or if there are none, its siblings, provided that the directory they are in
+// is a repo too. That allows for hopping between the repos inside a parent repo.
+func (self *ReposHelper) localRepos(currentRepo string) ([]string, string) {
+	if repoPaths := reposInDirectory(currentRepo); len(repoPaths) > 0 {
+		return repoPaths, self.c.Tr.RecentReposSectionLocal
+	}
+
+	parentDir := filepath.Dir(currentRepo)
+	if _, isRepo := git_commands.GitDirOfRepo(parentDir); !isRepo {
+		return nil, ""
+	}
+	return lo.Without(reposInDirectory(parentDir), currentRepo), self.c.Tr.RecentReposSectionParent
+}
+
 func (self *ReposHelper) CreateRecentReposMenu() error {
 	currentRepo, err := os.Getwd()
 	if err != nil {
 		return err
 	}
-	// Don't offer the repo we're in
-	recentRepoPaths := lo.Without(self.c.ReadAppState().RecentRepos, currentRepo)
+	localRepoPaths, localSectionTitle := self.localRepos(currentRepo)
+	// Don't offer the repo we're in, nor list the local ones a second time
+	recentRepoPaths := lo.Without(self.c.ReadAppState().RecentRepos, append([]string{currentRepo}, localRepoPaths...)...)
+	repoPaths := slices.Concat(localRepoPaths, recentRepoPaths)
 
-	currentBranches := make([]string, len(recentRepoPaths))
+	currentBranches := make([]string, len(repoPaths))
 
 	wg := sync.WaitGroup{}
-	wg.Add(len(recentRepoPaths))
+	wg.Add(len(repoPaths))
 
-	for i, path := range recentRepoPaths {
+	for i, path := range repoPaths {
 		go utils.Safe(func() {
 			defer wg.Done()
 			currentBranches[i] = self.getCurrentBranch(path)
@@ -308,7 +340,7 @@ func (self *ReposHelper) CreateRecentReposMenu() error {
 
 	wg.Wait()
 
-	entries := lo.Map(recentRepoPaths, func(path string, i int) recentRepoEntry {
+	entries := lo.Map(repoPaths, func(path string, i int) recentRepoEntry {
 		return newRecentRepoEntry(path, currentBranches[i])
 	})
 
@@ -316,6 +348,19 @@ func (self *ReposHelper) CreateRecentReposMenu() error {
 	menuItems := lo.Map(entries, func(entry recentRepoEntry, _ int) *types.MenuItem {
 		return self.recentRepoMenuItem(entry, columnWidths)
 	})
+
+	// Without local repos there is only one group, which needs no header
+	if len(localRepoPaths) > 0 {
+		localSection := &types.MenuSection{Title: localSectionTitle, Column: 0}
+		recentSection := &types.MenuSection{Title: self.c.Tr.RecentReposSectionRecent, Column: 0}
+		for i, menuItem := range menuItems {
+			if i < len(localRepoPaths) {
+				menuItem.Section = localSection
+			} else {
+				menuItem.Section = recentSection
+			}
+		}
+	}
 
 	return self.c.Menu(types.CreateMenuOptions{
 		Title:           self.c.Tr.RecentRepos,
