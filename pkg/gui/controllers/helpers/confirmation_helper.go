@@ -365,6 +365,7 @@ func (self *ConfirmationHelper) resizeMenu(parentPopupContext types.Context) {
 	// we want the unfiltered length here so that if we're filtering we don't
 	// resize the window
 	itemCount := menuContext.UnfilteredLen()
+	sectionLinesCount := menuContext.UnfilteredSectionLineCount()
 	offset := 3
 	panelWidth := self.getPopupPanelWidth(menuMaxWidth)
 	contentWidth := panelWidth - 2 // minus 2 for the frame
@@ -374,7 +375,7 @@ func (self *ConfirmationHelper) resizeMenu(parentPopupContext types.Context) {
 	// move the menu.
 	filterRowHeight := lo.Ternary(menuContext.FilterAsYouType(), menuFilterRowHeight, 0)
 	x0, y0, x1, y1 := self.getPopupPanelDimensionsForContentHeight(
-		contentWidth, itemCount+offset+promptLinesCount+filterRowHeight, parentPopupContext)
+		contentWidth, itemCount+sectionLinesCount+offset+promptLinesCount+filterRowHeight, parentPopupContext)
 	menuBottom := y1 - offset - filterRowHeight
 	_, _ = self.c.GocuiGui().SetView(self.c.Views().Menu.Name(), x0, y0, x1, menuBottom, 0)
 

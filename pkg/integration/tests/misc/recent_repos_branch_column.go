@@ -38,9 +38,13 @@ var RecentReposBranchColumn = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().
 			Title(Equals("Recent repositories")).
 			Lines(
-				Contains("on-branch").Contains("master").IsSelected(),
+				// The submodule is inside the repo we're in, so it comes first
+				Contains("─── In this directory"),
+				Contains("sub").MatchesRegexp(`HEAD detached at [0-9a-f]{8}`).IsSelected(),
+				Equals(""),
+				Contains("─── Recent"),
+				Contains("on-branch").Contains("master"),
 				Contains("detached").MatchesRegexp(`HEAD detached at [0-9a-f]{8}`),
-				Contains("sub").MatchesRegexp(`HEAD detached at [0-9a-f]{8}`),
 				Contains("Cancel"),
 			).
 			Cancel()
