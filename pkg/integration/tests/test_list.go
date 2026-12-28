@@ -791,6 +791,7 @@ var tests = []*components.IntegrationTest{
 	misc.PasteIntoPrompt,
 	misc.RecentReposBranchColumn,
 	misc.RecentReposColumnWidths,
+	misc.RecentReposLocalReposFirst,
 	misc.RecentReposOnLaunch,
 	misc.RecentReposReftableRepo,
 	misc.RecentReposWithLongNames,

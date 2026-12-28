@@ -448,6 +448,9 @@ type TranslationSet struct {
 	RecentReposRepoLabel                  string
 	RecentReposBranchLabel                string
 	RecentReposPathLabel                  string
+	RecentReposSectionLocal               string
+	RecentReposSectionParent              string
+	RecentReposSectionRecent              string
 	MergeOptionsTitle                     string
 	RebaseOptionsTitle                    string
 	CherryPickOptionsTitle                string
@@ -1808,6 +1811,9 @@ func EnglishTranslationSet() *TranslationSet {
 		RecentReposRepoLabel:                 "Repo:",
 		RecentReposBranchLabel:               "Branch:",
 		RecentReposPathLabel:                 "Path:",
+		RecentReposSectionLocal:              "In this directory",
+		RecentReposSectionParent:             "In the parent directory",
+		RecentReposSectionRecent:             "Recent",
 		MergeOptionsTitle:                    "Merge options",
 		RebaseOptionsTitle:                   "Rebase options",
 		CherryPickOptionsTitle:               "Cherry-pick options",
